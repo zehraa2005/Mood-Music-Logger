@@ -3,14 +3,12 @@ import pymongo
 import random
 from datetime import datetime
 
-# 1. MongoDB Bağlantısı
 uri = "mongodb+srv://fatmazehrags2005_db_user:zehra2005@cluster0.kuaoqtn.mongodb.net/?retryWrites=true&w=majority"
 client = pymongo.MongoClient(uri)
 db = client["MuzikProjesi"]
 collection = db["ZehraninGecmisi"]
 
-# 2. Senin Özel Listelerin ve Genel "Keşif" Linkleri
-# Keşif linkleri, YouTube'un o moddaki devasa "Mix" listeleridir (RD ile başlar)
+
 muzik_havuzu = {
     "sad": [
         "https://www.youtube.com/watch?v=yKNxeF4KMsY", "https://www.youtube.com/watch?v=oadhHk2xs6c",
@@ -36,15 +34,13 @@ def sarki_cal():
     secim = input("Modunu seç (happy / sad): ").lower().strip()
 
     if secim in muzik_havuzu:
-        # Senin linklerin ve keşif linklerinin arasından RASTGELE birini seçer
+
         secilen_link = random.choice(muzik_havuzu[secim])
         
         print(f"✨ Senin için {secim} modunda rastgele bir video direkt açılıyor...")
-        
-        # Arama sayfası değil, videonun kendisi açılır
+
         webbrowser.open(secilen_link)
 
-        # 3. MongoDB Kaydı
         kayit = {
             "kullanici": "Zehra",
             "mod": secim,
