@@ -1,6 +1,10 @@
 import webbrowser
 import pymongo
 import random
+import re
+import json
+import urllib.request
+import urllib.parse
 from datetime import datetime
 
 uri = "mongodb+srv://fatmazehrags2005_db_user:zehra2005@cluster0.kuaoqtn.mongodb.net/?retryWrites=true&w=majority"
@@ -8,43 +12,90 @@ client = pymongo.MongoClient(uri)
 db = client["MuzikProjesi"]
 collection = db["ZehraninGecmisi"]
 
-
-muzik_havuzu = {
+# 2. Her mod için YouTube arama anahtar kelimeleri
+arama_kelimeleri = {
     "sad": [
-        "https://www.youtube.com/watch?v=yKNxeF4KMsY", "https://www.youtube.com/watch?v=oadhHk2xs6c",
-        "https://www.youtube.com/watch?v=yC83sb4PMLQ", "https://www.youtube.com/watch?v=BksBNbTIoPE",
-        "https://www.youtube.com/watch?v=xYsUSIuRhr0", "https://www.youtube.com/watch?v=WiinVuzh4DA",
-        "https://www.youtube.com/watch?v=V1Pl8CzNzCw", "https://www.youtube.com/watch?v=uDOoYvxeIzA",
-        # Keşif için genel hüzünlü mix linkleri:
-        "https://www.youtube.com/watch?v=4fndeDfaWCg&list=RD4fndeDfaWCg", 
-        "https://www.youtube.com/watch?v=09R8_2nJtjg&list=RD09R8_2nJtjg"
+        # Türkçe
+        "hüzünlü şarkılar", "duygusal türkçe şarkılar", "ağlatan şarkılar",
+        "slow türkçe", "ayrılık şarkıları", "hüzünlü pop türkçe",
+        "duygusal rap türkçe", "melankoli şarkılar", "Semicenk",
+        "Murat Dalkılıç duygusal", "Simge slow", "Sezen Aksu hüzünlü",
+        # İngilizce
+        "sad songs playlist", "heartbreak songs", "sad pop songs",
+        "emotional songs that make you cry", "sad indie songs",
+        "broken heart songs", "melancholy music",
+        "Billie Eilish sad", "Adele sad songs", "Sam Smith ballads",
+        "Lewis Capaldi", "Lana Del Rey sad", "SZA heartbreak"
     ],
     "happy": [
-        "https://www.youtube.com/watch?v=m9ezpAUvMC8", "https://www.youtube.com/watch?v=WXBHCQYxwr0",
-        "https://www.youtube.com/watch?v=e-ORhEE9VVg", "https://www.youtube.com/watch?v=VuNIsY6JdUw",
-        "https://www.youtube.com/watch?v=WA4iX5D9Z64",
-        # Keşif için genel mutlu mix linkleri:
-        "https://www.youtube.com/watch?v=ZbZSe6N_BXs&list=RDZbZSe6N_BXs",
-        "https://www.youtube.com/watch?v=E07s5f76Xis&list=RDE07s5f76Xis"
+        # Türkçe
+        "eğlenceli türkçe şarkılar", "enerjik türkçe pop",
+        "türkçe pop hit", "dans müzikleri türkçe", "yaz hit şarkılar",
+        "parti müzikleri türkçe", "neşeli şarkılar",
+        "Tarkan hit", "Hadise enerjik", "Gulsen pop", "Aleyna Tilki",
+        # İngilizce
+        "happy songs playlist", "feel good songs", "upbeat pop songs",
+        "summer hits playlist", "good vibes music", "party songs",
+        "energetic pop songs", "Dua Lipa hits", "Bruno Mars happy",
+        "Taylor Swift upbeat", "The Weeknd dance", "Harry Styles pop"
     ]
 }
+
+def youtube_ara(mod):
+    """YouTube'da moda göre arama yapıp rastgele bir video linki döndürür."""
+    anahtar = random.choice(arama_kelimeleri[mod])
+    print(f"🔍 YouTube'da aranıyor: \"{anahtar}\"")
+
+    sorgu = urllib.parse.quote(anahtar)
+    url = f"https://www.youtube.com/results?search_query={sorgu}"
+
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "tr-TR,tr;q=0.9"
+    })
+    yanit = urllib.request.urlopen(req)
+    html = yanit.read().decode("utf-8")
+
+    # YouTube sayfasındaki video ID ve başlıklarını çek
+    videolar = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})".*?"text":"(.*?)"', html)
+
+    # Tekrar eden ID'leri filtrele, benzersiz videoları al
+    gorulen = set()
+    benzersiz = []
+    for vid, baslik in videolar:
+        if vid not in gorulen and len(baslik) > 3:
+            gorulen.add(vid)
+            benzersiz.append((vid, baslik))
+
+    if not benzersiz:
+        print("❌ Sonuç bulunamadı, tekrar deneyin.")
+        return None, None
+
+    # İlk 15 sonuçtan rastgele birini seç
+    video_id, baslik = random.choice(benzersiz[:15])
+    link = f"https://www.youtube.com/watch?v={video_id}"
+    return link, baslik
 
 def sarki_cal():
     print("\n--- 🎧 Zehra'nın Akıllı Karışık Listesi ---")
     secim = input("Modunu seç (happy / sad): ").lower().strip()
 
-    if secim in muzik_havuzu:
+    if secim in arama_kelimeleri:
+        link, baslik = youtube_ara(secim)
 
-        secilen_link = random.choice(muzik_havuzu[secim])
-        
-        print(f"✨ Senin için {secim} modunda rastgele bir video direkt açılıyor...")
+        if link is None:
+            return
 
-        webbrowser.open(secilen_link)
+        print(f"🎵 Seçilen şarkı: {baslik}")
+        print(f"✨ {secim} modunda açılıyor...")
+
+        webbrowser.open(link)
 
         kayit = {
             "kullanici": "Zehra",
             "mod": secim,
-            "link": secilen_link,
+            "sarki": baslik,
+            "link": link,
             "tarih": datetime.now().strftime("%d-%m-%Y %H:%M:%S")
         }
         collection.insert_one(kayit)
